@@ -49,11 +49,24 @@ def check_tracked_env_files() -> None:
             raise SystemExit(f"Disallowed environment file tracked in git: {path}")
 
 
+def check_compose_loopback_ports() -> None:
+    """Ensure Compose published ports bind strictly to 127.0.0.1."""
+    compose_file = REPO_ROOT / "docker-compose.yml"
+    text = compose_file.read_text(encoding="utf-8")
+    port_lines = re.findall(r'(?m)^\s*-\s*["\']?([^"\'\n]+:\d+)["\']?\s*$', text)
+    if not port_lines:
+        raise SystemExit("Expected published ports in docker-compose.yml, found none.")
+    for mapping in port_lines:
+        if not mapping.startswith("127.0.0.1:"):
+            raise SystemExit(f"Compose port mapping must bind to 127.0.0.1: {mapping}")
+
+
 def main() -> int:
     """Run all governance and secret-hygiene checks."""
     check_workflows()
     check_tracked_env_files()
-    print("Governance, workflow permission, SHA-pinning, and secret hygiene checks passed.")
+    check_compose_loopback_ports()
+    print("Governance, workflow permission, SHA-pinning, loopback, and secret checks passed.")
     return 0
 
 

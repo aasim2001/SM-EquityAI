@@ -1,0 +1,50 @@
+name: Blocker / Test Failure
+description: Report a blocker, missing credential/access, or test/CI failure.
+title: "[Blocker]: "
+labels: ["blocker"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste actual secret values, tokens, `.env` contents, or sensitive incident details. Use GitHub's private Security Advisory intake (`SECURITY.md`) for sensitive security incidents.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Blocker
+        - Missing Credential / Access
+        - Test Failure
+        - CI Failure
+    validations:
+      required: true
+  - type: input
+    id: context_ref
+    attributes:
+      label: Task ID, Branch & Commit SHA
+      placeholder: "e.g., SEAI-001 | feature/seai-001-foundation @ <sha>"
+    validations:
+      required: true
+  - type: textarea
+    id: failure_summary
+    attributes:
+      label: Blocker or Failure Summary
+      description: Exact failing command, non-sensitive error output, and observed behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: unblock_action
+    attributes:
+      label: Impact & Required Unblock Action
+      description: Who needs to act (Owner / Codex / Antigravity) and what is needed to resume.
+    validations:
+      required: true
+  - type: checkboxes
+    id: hold_and_safety
+    attributes:
+      label: Hold & Safety Confirmation
+      options:
+        - label: Work on the affected task is paused/held cleanly without discarding uncommitted changes.
+          required: true
+        - label: I confirm no real credentials, secrets, or sensitive incident details are included.
+          required: true

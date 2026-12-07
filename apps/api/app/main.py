@@ -42,8 +42,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "mode": resolved_settings.execution_mode,
         }
 
-    @app.get("/health/live", tags=["health"])
-    def liveness() -> dict[str, str]:
+    @app.get("/healthz", tags=["health"])
+    def healthz() -> dict[str, str]:
         """Process liveness endpoint (database-independent)."""
         return {
             "status": "ok",
@@ -51,8 +51,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "mode": resolved_settings.execution_mode,
         }
 
-    @app.get("/health/ready", tags=["health"])
-    def readiness() -> JSONResponse:
+    @app.get("/readyz", tags=["health"])
+    def readyz() -> JSONResponse:
         """Database- and Alembic-schema-aware readiness endpoint."""
         result = check_readiness(app.state.engine, resolved_settings.alembic_ini_path)
         payload = {

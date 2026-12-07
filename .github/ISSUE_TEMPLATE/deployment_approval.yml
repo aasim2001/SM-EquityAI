@@ -1,0 +1,48 @@
+name: Deployment Approval
+description: Request explicit owner approval before any deployment or environment promotion.
+title: "[Deployment Approval]: "
+labels: ["deployment-approval"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Automatic deployments and live broker execution are prohibited. Use this form to request explicit owner authorization before any approved deployment step.
+  - type: input
+    id: task_and_pr
+    attributes:
+      label: Task ID & Merged PR / Commit SHA
+      placeholder: "e.g., SEAI-XXX | PR #N @ <exact-40-char-sha>"
+    validations:
+      required: true
+  - type: input
+    id: target_env
+    attributes:
+      label: Target Environment & Scope
+      placeholder: "e.g., staging-paper-only (no live broker execution)"
+    validations:
+      required: true
+  - type: textarea
+    id: verification_evidence
+    attributes:
+      label: Verification & CI Evidence
+      description: Links to passing CI runs, Codex review approval on the exact SHA, and smoke test results.
+    validations:
+      required: true
+  - type: textarea
+    id: rollback_plan
+    attributes:
+      label: Rollback Plan
+      description: Exact steps to revert the deployment or database migrations safely.
+    validations:
+      required: true
+  - type: checkboxes
+    id: approval_gates
+    attributes:
+      label: Mandatory Safety & Authorization Gates
+      options:
+        - label: Live broker execution remains disabled unless explicitly authorized in writing by the project owner.
+          required: true
+        - label: Deployment will not proceed until the project owner explicitly approves this request on the exact SHA.
+          required: true
+        - label: No secrets, credentials, or sensitive incident details are included.
+          required: true

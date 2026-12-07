@@ -54,12 +54,12 @@ jobs:
           EXECUTION_MODE: paper
           DATABASE_URL: postgresql+psycopg://sm_equity_ci:sm_equity_ci_local_only@127.0.0.1:5432/sm_equity_ci
         run: |
-          uv run python -c "from fastapi.testclient import TestClient; from app.main import create_app; c = TestClient(create_app()); r = c.get('/health/ready'); print('unmigrated:', r.status_code, r.json()); assert r.status_code == 503"
+          uv run python -c "from fastapi.testclient import TestClient; from app.main import create_app; c = TestClient(create_app()); l = c.get('/healthz'); r = c.get('/readyz'); print('unmigrated:', l.status_code, r.status_code, r.json()); assert l.status_code == 200 and r.status_code == 503"
           uv run alembic upgrade head
           uv run alembic upgrade head
           uv run alembic downgrade base
           uv run alembic upgrade head
-          uv run python -c "from fastapi.testclient import TestClient; from app.main import create_app; c = TestClient(create_app()); r = c.get('/health/ready'); print('migrated:', r.status_code, r.json()); assert r.status_code == 200 and r.json()['schema'] == 'compatible'"
+          uv run python -c "from fastapi.testclient import TestClient; from app.main import create_app; c = TestClient(create_app()); l = c.get('/healthz'); r = c.get('/readyz'); print('migrated:', l.status_code, r.status_code, r.json()); assert l.status_code == 200 and r.status_code == 200 and r.json()['schema'] == 'compatible'"
 
   web-checks:
     name: Web Locked Install, Lint, Typecheck & Build
@@ -103,16 +103,35 @@ jobs:
       - name: Prepare local example environment
         run: cp .env.example .env
 
-      - name: Validate Docker Compose configuration
-        run: docker compose config -q
+      - name: Validate Docker Compose configuration and loopback port bindings
+        run: |
+          docker compose config -q
+          docker compose config --format json | python3 - <<'PY'
+          import json, sys
+
+          cfg = json.load(sys.stdin)
+          services = cfg.get("services", {})
+          checked_ports = []
+          for name, svc in services.items():
+              for port in svc.get("ports", []):
+                  host_ip = port.get("host_ip")
+                  if host_ip != "127.0.0.1":
+                      print(f"Service {name} published port without 127.0.0.1 host_ip: {port}")
+                      sys.exit(1)
+                  checked_ports.append((name, host_ip, port.get("published"), port.get("target")))
+          if not checked_ports:
+              print("Expected published ports in Compose config, found none.")
+              sys.exit(1)
+          print("Verified loopback bindings:", checked_ports)
+          PY
 
       - name: Start Compose stack and wait for healthy services
         run: docker compose up --build -d --wait
 
       - name: Verify liveness (200), readiness (200), and paper-mode web route (200)
         run: |
-          curl -fsS http://127.0.0.1:8000/health/live | grep -q '"mode":"paper"'
-          curl -fsS http://127.0.0.1:8000/health/ready | grep -q '"schema":"compatible"'
+          curl -fsS http://127.0.0.1:8000/healthz | grep -q '"mode":"paper"'
+          curl -fsS http://127.0.0.1:8000/readyz | grep -q '"schema":"compatible"'
           curl -fsS http://127.0.0.1:3000/ | grep -q 'Paper Mode'
 
       - name: Verify migration repeatability
@@ -121,17 +140,17 @@ jobs:
       - name: Verify readiness 503 when schema is incompatible or DB is unavailable
         run: |
           docker compose exec -T postgres psql -U sm_equity -d sm_equity_dev -c "UPDATE alembic_version SET version_num = 'incompatible_rev';"
-          status_incompatible=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/ready)
+          status_incompatible=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/readyz)
           echo "incompatible_status=$status_incompatible"
           test "$status_incompatible" = "503"
           docker compose exec -T postgres psql -U sm_equity -d sm_equity_dev -c "UPDATE alembic_version SET version_num = '0001_baseline';"
-          status_restored=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/ready)
+          status_restored=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/readyz)
           echo "restored_status=$status_restored"
           test "$status_restored" = "200"
 
           docker compose stop postgres
-          status_live=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/live)
-          status_down=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/ready)
+          status_live=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/healthz)
+          status_down=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/readyz)
           echo "db_down_live=$status_live db_down_ready=$status_down"
           test "$status_live" = "200"
           test "$status_down" = "503"
@@ -146,7 +165,7 @@ jobs:
           persisted=$(docker compose exec -T postgres psql -U sm_equity -d sm_equity_dev -tAc "SELECT component FROM foundation_state WHERE component = 'ci-persistence-smoke';")
           echo "persisted_row=$persisted"
           test "$persisted" = "ci-persistence-smoke"
-          curl -fsS http://127.0.0.1:8000/health/ready | grep -q '"schema":"compatible"'
+          curl -fsS http://127.0.0.1:8000/readyz | grep -q '"schema":"compatible"'
 
       - name: Tear down Compose stack and volumes
         if: always()

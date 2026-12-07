@@ -39,7 +39,7 @@ def test_liveness_returns_200_even_with_unreachable_db() -> None:
     )
     app = create_app(settings)
     with TestClient(app) as client:
-        response = client.get("/health/live")
+        response = client.get("/healthz")
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
@@ -56,7 +56,7 @@ def test_readiness_returns_503_when_db_unavailable() -> None:
     )
     app = create_app(settings)
     with TestClient(app) as client:
-        response = client.get("/health/ready")
+        response = client.get("/readyz")
     assert response.status_code == 503
     body = response.json()
     assert body["status"] == "not_ready"
@@ -71,7 +71,7 @@ def test_readiness_returns_503_when_unmigrated_or_incompatible(tmp_path: Path) -
     app = create_app(settings)
 
     with TestClient(app) as client:
-        unmigrated = client.get("/health/ready")
+        unmigrated = client.get("/readyz")
         assert unmigrated.status_code == 503
         assert unmigrated.json()["schema"] == "uninitialized"
 
@@ -82,7 +82,7 @@ def test_readiness_returns_503_when_unmigrated_or_incompatible(tmp_path: Path) -
     engine.dispose()
 
     with TestClient(app) as client:
-        incompatible = client.get("/health/ready")
+        incompatible = client.get("/readyz")
         assert incompatible.status_code == 503
         assert incompatible.json()["schema"] == "incompatible"
         assert incompatible.json()["current_revision"] == "wrong_rev"
@@ -101,7 +101,7 @@ def test_readiness_returns_503_when_baseline_table_missing(tmp_path: Path) -> No
     settings = Settings(database_url=db_url, alembic_ini_path=ALEMBIC_INI)
     app = create_app(settings)
     with TestClient(app) as client:
-        response = client.get("/health/ready")
+        response = client.get("/readyz")
     assert response.status_code == 503
     assert response.json()["schema"] == "incompatible"
 
@@ -120,7 +120,7 @@ def test_alembic_migration_repeatability_and_readiness_200(tmp_path: Path) -> No
     settings = Settings(database_url=db_url, alembic_ini_path=ALEMBIC_INI)
     app = create_app(settings)
     with TestClient(app) as client:
-        response = client.get("/health/ready")
+        response = client.get("/readyz")
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ready"

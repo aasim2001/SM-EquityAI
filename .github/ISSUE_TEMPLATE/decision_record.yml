@@ -1,0 +1,51 @@
+name: Decision Record
+description: Record an architecture, governance, or scope decision for SM-EquityAI.
+title: "[Decision]: "
+labels: ["decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Record architectural, procedural, or governance decisions here. Keep sensitive incident details and secrets in the private security intake channel (`SECURITY.md`).
+  - type: input
+    id: related_task
+    attributes:
+      label: Related Task / Issue
+      placeholder: "e.g., SEAI-001 / #1"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Alternatives Considered
+      description: Background, constraints, and options evaluated.
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Approved Decision & Rationale
+      description: The chosen decision and why it was selected.
+    validations:
+      required: true
+  - type: textarea
+    id: residual_risk
+    attributes:
+      label: Residual Risks & Procedural Safeguards
+      description: Known risks, mitigations, and conditions for re-evaluation.
+    validations:
+      required: true
+  - type: input
+    id: approver
+    attributes:
+      label: Decision Owner / Reviewer Sign-off
+      placeholder: "e.g., Project Owner + Codex"
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety_check
+    attributes:
+      label: Secret & Incident Hygiene
+      options:
+        - label: I confirm this decision record contains no secrets, credentials, or sensitive incident details.
+          required: true

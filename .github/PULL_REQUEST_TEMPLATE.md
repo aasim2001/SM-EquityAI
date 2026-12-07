@@ -18,9 +18,9 @@ Record exact command outputs, exit codes, and CI run links for the **current hea
 - [ ] Clean locked installs (`uv sync --locked`, `npm ci`)
 - [ ] Python lint (`ruff check`) and tests (`pytest`)
 - [ ] Alembic migration repeatability (`alembic upgrade head` repeated / clean cycle)
-- [ ] API liveness (`200`), readiness (`200` when DB/schema compatible; `503` when unavailable or incompatible)
+- [ ] API liveness (`GET /healthz` -> `200`), readiness (`GET /readyz` -> `200` when DB/schema compatible; `503` when unavailable or incompatible)
 - [ ] TypeScript lint, typecheck, and production build (`npm run lint`, `npm run typecheck`, `npm run build`)
-- [ ] Docker Compose validation (`docker compose config`, `docker compose up --build -d --wait`)
+- [ ] Docker Compose validation (`docker compose config --format json` confirming `127.0.0.1` bindings, `docker compose up --build -d --wait`)
 - [ ] Web paper-mode startup smoke route (`200`) and post-restart PostgreSQL volume persistence
 - [ ] GitHub Actions workflow permissions (`contents: read` only) and secret checks verified
 

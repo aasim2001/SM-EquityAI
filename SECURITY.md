@@ -1,8 +1,8 @@
 # Security Policy
 
-## Reporting a Vulnerability or Secret Exposure
+## Reporting a Vulnerability, Sensitive Incident, or Secret Exposure
 
-Do **not** open a public GitHub issue for security vulnerabilities, suspected credential leaks, or access-control concerns.
+Do **not** open a public GitHub issue (including bug, blocker, handoff, or progress forms) for security vulnerabilities, sensitive incident details, suspected credential leaks, or access-control concerns.
 
 Instead:
 1. Use GitHub's private vulnerability reporting via **Security → Advisories → Report a vulnerability**:
