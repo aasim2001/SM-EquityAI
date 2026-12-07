@@ -35,6 +35,8 @@ build/
 dist/
 out/
 .next/
+*.tsbuildinfo
+next-env.d.ts
 *.egg-info/
 __pycache__/
 *.py[cod]

@@ -1,0 +1,163 @@
+name: PR CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  api-checks:
+    name: API Locked Install, Lint, Tests & Postgres Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+        env:
+          POSTGRES_DB: sm_equity_ci
+          POSTGRES_USER: sm_equity_ci
+          POSTGRES_PASSWORD: sm_equity_ci_local_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sm_equity_ci -d sm_equity_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12.16"
+          working-directory: apps/api
+
+      - name: Install locked Python dependencies
+        working-directory: apps/api
+        run: uv sync --locked
+
+      - name: Ruff lint check
+        working-directory: apps/api
+        run: uv run ruff check .
+
+      - name: Run API pytest suite
+        working-directory: apps/api
+        run: uv run pytest -v
+
+      - name: Verify PostgreSQL 16 Alembic migration repeatability and readiness
+        working-directory: apps/api
+        env:
+          EXECUTION_MODE: paper
+          DATABASE_URL: postgresql+psycopg://sm_equity_ci:sm_equity_ci_local_only@127.0.0.1:5432/sm_equity_ci
+        run: |
+          uv run python -c "from fastapi.testclient import TestClient; from app.main import create_app; c = TestClient(create_app()); r = c.get('/health/ready'); print('unmigrated:', r.status_code, r.json()); assert r.status_code == 503"
+          uv run alembic upgrade head
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+          uv run python -c "from fastapi.testclient import TestClient; from app.main import create_app; c = TestClient(create_app()); r = c.get('/health/ready'); print('migrated:', r.status_code, r.json()); assert r.status_code == 200 and r.json()['schema'] == 'compatible'"
+
+  web-checks:
+    name: Web Locked Install, Lint, Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js 24 LTS
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install locked npm dependencies
+        working-directory: apps/web
+        run: npm ci
+
+      - name: ESLint check
+        working-directory: apps/web
+        run: npm run lint
+
+      - name: TypeScript typecheck
+        working-directory: apps/web
+        run: npm run typecheck
+
+      - name: Next.js production build
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_EXECUTION_MODE: paper
+        run: npm run build
+
+  compose-smoke:
+    name: Docker Compose Config, Startup, Readiness & Volume Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Prepare local example environment
+        run: cp .env.example .env
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config -q
+
+      - name: Start Compose stack and wait for healthy services
+        run: docker compose up --build -d --wait
+
+      - name: Verify liveness (200), readiness (200), and paper-mode web route (200)
+        run: |
+          curl -fsS http://127.0.0.1:8000/health/live | grep -q '"mode":"paper"'
+          curl -fsS http://127.0.0.1:8000/health/ready | grep -q '"schema":"compatible"'
+          curl -fsS http://127.0.0.1:3000/ | grep -q 'Paper Mode'
+
+      - name: Verify migration repeatability
+        run: docker compose run --rm migrate
+
+      - name: Verify readiness 503 when schema is incompatible or DB is unavailable
+        run: |
+          docker compose exec -T postgres psql -U sm_equity -d sm_equity_dev -c "UPDATE alembic_version SET version_num = 'incompatible_rev';"
+          status_incompatible=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/ready)
+          echo "incompatible_status=$status_incompatible"
+          test "$status_incompatible" = "503"
+          docker compose exec -T postgres psql -U sm_equity -d sm_equity_dev -c "UPDATE alembic_version SET version_num = '0001_baseline';"
+          status_restored=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/ready)
+          echo "restored_status=$status_restored"
+          test "$status_restored" = "200"
+
+          docker compose stop postgres
+          status_live=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/live)
+          status_down=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health/ready)
+          echo "db_down_live=$status_live db_down_ready=$status_down"
+          test "$status_live" = "200"
+          test "$status_down" = "503"
+          docker compose start postgres
+          docker compose up -d --wait
+
+      - name: Verify post-restart PostgreSQL volume persistence
+        run: |
+          docker compose exec -T postgres psql -U sm_equity -d sm_equity_dev -c "INSERT INTO foundation_state (component, execution_mode) VALUES ('ci-persistence-smoke', 'paper');"
+          docker compose down
+          docker compose up -d --wait
+          persisted=$(docker compose exec -T postgres psql -U sm_equity -d sm_equity_dev -tAc "SELECT component FROM foundation_state WHERE component = 'ci-persistence-smoke';")
+          echo "persisted_row=$persisted"
+          test "$persisted" = "ci-persistence-smoke"
+          curl -fsS http://127.0.0.1:8000/health/ready | grep -q '"schema":"compatible"'
+
+      - name: Tear down Compose stack and volumes
+        if: always()
+        run: docker compose down -v
+
+  governance-and-security-checks:
+    name: Workflow Permissions, Action Pinning & Secret Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify read-only workflow permissions, SHA-pinned actions, and no secrets
+        run: python3 scripts/check_governance.py

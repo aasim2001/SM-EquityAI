@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sm_equity_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-sm_equity}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sm_equity_local_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-sm_equity} -d ${POSTGRES_DB:-sm_equity_dev}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  migrate:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    command: [".venv/bin/alembic", "upgrade", "head"]
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      EXECUTION_MODE: ${EXECUTION_MODE:-paper}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sm_equity}:${POSTGRES_PASSWORD:-sm_equity_local_dev}@postgres:5432/${POSTGRES_DB:-sm_equity_dev}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      EXECUTION_MODE: ${EXECUTION_MODE:-paper}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sm_equity}:${POSTGRES_PASSWORD:-sm_equity_local_dev}@postgres:5432/${POSTGRES_DB:-sm_equity_dev}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          ".venv/bin/python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    environment:
+      NEXT_PUBLIC_EXECUTION_MODE: ${NEXT_PUBLIC_EXECUTION_MODE:-paper}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  postgres_data:
