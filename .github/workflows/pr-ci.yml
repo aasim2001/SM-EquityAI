@@ -106,10 +106,11 @@ jobs:
       - name: Validate Docker Compose configuration and loopback port bindings
         run: |
           docker compose config -q
-          docker compose config --format json | python3 - <<'PY'
-          import json, sys
+          docker compose config --format json > /tmp/compose-config.json
+          python3 - <<'PY'
+          import json, pathlib, sys
 
-          cfg = json.load(sys.stdin)
+          cfg = json.loads(pathlib.Path("/tmp/compose-config.json").read_text(encoding="utf-8"))
           services = cfg.get("services", {})
           checked_ports = []
           for name, svc in services.items():
