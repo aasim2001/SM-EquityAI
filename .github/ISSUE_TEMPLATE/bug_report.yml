@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a reproducible bug in SM-EquityAI.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include real API keys, broker credentials, tokens, or `.env` contents in this form.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - API (FastAPI / Alembic)
+        - Web (Next.js)
+        - Infrastructure / Docker Compose
+        - CI / GitHub Workflows
+        - Documentation / Governance
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and observed behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Commands, requests, or inputs used (synthetic data only).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: commit_sha
+    attributes:
+      label: Commit SHA / Branch
+      placeholder: "e.g., feature/seai-001-foundation @ <commit-sha>"
+  - type: checkboxes
+    id: safety_check
+    attributes:
+      label: Safety & Secret Check
+      options:
+        - label: I confirm this report contains no real secrets, credentials, or live account data.
+          required: true

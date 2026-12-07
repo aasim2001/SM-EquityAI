@@ -1,0 +1,40 @@
+name: Progress Report
+description: Share milestone progress, test status, and next planned actions.
+title: "[Progress]: "
+labels: ["progress"]
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID & Branch / Commit SHA
+      placeholder: "e.g., SEAI-001 | feature/seai-001-foundation @ <sha>"
+    validations:
+      required: true
+  - type: textarea
+    id: completed_work
+    attributes:
+      label: Completed Work
+      description: Summary of completed deliverables and PR/issue references.
+    validations:
+      required: true
+  - type: textarea
+    id: verification_summary
+    attributes:
+      label: Test & CI Verification Status
+      description: Commands run, CI run links, and observed results.
+    validations:
+      required: true
+  - type: textarea
+    id: next_steps
+    attributes:
+      label: Next Planned Step / Open Risks
+      description: Next action and any non-blocking risks to track.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety_check
+    attributes:
+      label: Secret & Scope Check
+      options:
+        - label: Scope remains within the approved task and no secrets or sensitive incident details are included.
+          required: true

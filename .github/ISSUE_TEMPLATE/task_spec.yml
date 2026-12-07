@@ -1,0 +1,42 @@
+name: Task Specification
+description: Propose or track an approved SM-EquityAI task specification.
+title: "[SEAI-XXX]: "
+labels: ["task"]
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID
+      placeholder: "e.g., SEAI-001"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Approved Scope
+      description: Functional and technical deliverables for this task.
+    validations:
+      required: true
+  - type: textarea
+    id: exclusions
+    attributes:
+      label: Explicit Exclusions
+      description: Areas intentionally out of scope (e.g., SEAI-006 dashboard/PWA, live broker execution).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Evidence Required
+      description: Exact commands, checks, and test evidence required on the PR head SHA.
+    validations:
+      required: true
+  - type: checkboxes
+    id: governance_check
+    attributes:
+      label: Governance Check
+      options:
+        - label: This task uses synthetic/local-only credentials and excludes live broker execution.
+          required: true
+        - label: Implementation will follow the feature-branch PR and manual merge workflow.
+          required: true

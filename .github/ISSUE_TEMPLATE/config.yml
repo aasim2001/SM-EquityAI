@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private Security & Sensitive Incident Intake
+    url: https://github.com/aasim2001/SM-EquityAI/security/advisories/new
+    about: Report vulnerabilities, exposed credentials, or sensitive incident details privately (see SECURITY.md).

@@ -1,0 +1,1 @@
+"""SM-EquityAI API package."""

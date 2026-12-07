@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+
+export const metadata: Metadata = {
+  title: "SM-EquityAI | Foundation Smoke",
+  description: "SM-EquityAI startup smoke route (Paper Mode)",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <body style={{ fontFamily: "system-ui, sans-serif", margin: "2rem" }}>
+        {children}
+      </body>
+    </html>
+  );
+}

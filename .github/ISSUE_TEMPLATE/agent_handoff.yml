@@ -1,0 +1,60 @@
+name: Agent Handoff / Checkpoint
+description: Record an agent handoff or usage-limit pause checkpoint and hold state.
+title: "[Handoff]: "
+labels: ["handoff"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        When interrupted (including approaching usage limits), preserve uncommitted work on the feature branch, record this checkpoint, and **keep the task paused until the project owner explicitly acknowledges this handoff**.
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID
+      placeholder: "e.g., SEAI-001"
+    validations:
+      required: true
+  - type: input
+    id: branch_sha
+    attributes:
+      label: Branch & Exact Commit SHA
+      placeholder: "e.g., feature/seai-001-foundation @ <exact-40-char-sha>"
+    validations:
+      required: true
+  - type: textarea
+    id: files_changed
+    attributes:
+      label: Files Changed & Preservation Status
+      description: List modified/added files and confirm no uncommitted work was discarded.
+    validations:
+      required: true
+  - type: textarea
+    id: test_results
+    attributes:
+      label: Verification & Test Results
+      description: Exact commands run and pass/fail status at this checkpoint.
+    validations:
+      required: true
+  - type: textarea
+    id: unresolved
+    attributes:
+      label: Unresolved Questions & Blockers
+      description: Open decisions, review items, or missing prerequisites.
+    validations:
+      required: true
+  - type: textarea
+    id: next_action
+    attributes:
+      label: Exact Next Action & Hold State
+      description: Exact step to run once the owner acknowledges this handoff and authorizes resuming.
+    validations:
+      required: true
+  - type: checkboxes
+    id: hold_gate
+    attributes:
+      label: Pause & Resume Gate
+      options:
+        - label: Uncommitted work has been preserved; the task remains paused until explicit owner handoff acknowledgment.
+          required: true
+        - label: No secrets, credentials, or sensitive incident details are included.
+          required: true
