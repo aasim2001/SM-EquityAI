@@ -1,12 +1,12 @@
-name: Deployment Approval
-description: Request explicit owner approval before any deployment or environment promotion.
+name: Paper Deployment Approval
+description: Request explicit owner approval before any paper-only deployment or environment promotion.
 title: "[Deployment Approval]: "
 labels: ["deployment-approval"]
 body:
   - type: markdown
     attributes:
       value: |
-        Automatic deployments and live broker execution are prohibited. Use this form to request explicit owner authorization before any approved deployment step.
+        Automatic deployments and live broker execution are prohibited. This form authorizes deployment of the approved **paper-mode system only**; use it to request explicit owner authorization before any approved paper-mode deployment step.
   - type: input
     id: task_and_pr
     attributes:
@@ -18,7 +18,7 @@ body:
     id: target_env
     attributes:
       label: Target Environment & Scope
-      placeholder: "e.g., staging-paper-only (no live broker execution)"
+      placeholder: "e.g., staging-paper-only (paper mode only; live broker execution prohibited)"
     validations:
       required: true
   - type: textarea
@@ -40,7 +40,7 @@ body:
     attributes:
       label: Mandatory Safety & Authorization Gates
       options:
-        - label: Live broker execution remains disabled unless explicitly authorized in writing by the project owner.
+        - label: This deployment request covers the approved paper-mode system only; live broker execution remains disabled and prohibited.
           required: true
         - label: Deployment will not proceed until the project owner explicitly approves this request on the exact SHA.
           required: true
